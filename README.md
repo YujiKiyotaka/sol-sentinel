@@ -1,4 +1,4 @@
-# SolSentinel v1.0 — Fail-Closed Solana Wallet Risk, Token-2022, Rent-Reclaim & BPF Upgrade-Authority Sentinel
+# SolSentinel v1.1.2 — Fail-Closed Solana Wallet Risk, Token-2022, Rent-Reclaim & BPF Upgrade-Authority Sentinel
 
 > Zero-dependency Python 3.12 CLI, library, Telegram sentinel, and public read-only web demo for Solana Mainnet-Beta security auditing, SPL rent recovery discovery, Token-2022 dangerous extension scanning, BPF Upgradeable Loader authority monitoring, pre-flight `simulateTransaction` drainer blocking, Jupiter route price-impact verification, and fail-closed agent spend governance. `[V]`
 
@@ -20,14 +20,17 @@
    - Simulates transactions read-only (`sigVerify=false`) and fail-closes on simulation errors, hidden CPI calls to unallowlisted programs, forbidden instructions (`SetAuthority`, `Approve`, `ApproveChecked`, `Assign`), or SOL outflows exceeding caps.
 4. **Jupiter Swap Quote & Slippage Guard (`quote`):**
    - Fetches live Solana routes via Jupiter API (`lite-api.jup.ag/swap/v1/quote`) and rejects routes exceeding `--max-impact-pct`.
-5. **Fail-Closed `SolanaSpendGuard` (`guard-check`) & Hardened Public Web Demo (`sol_sentinel_web.py`):**
-   - Default-deny when spend caps (`SOL_MAX_PER_TX`, `SOL_MAX_DAY`, `SOL_MAX_TOTAL`) are unset; append-only JSONL ledger; rate-limited public web UI with strict base58 validation & security headers.
+5. **Fail-Closed `SolanaSpendGuard` (`guard-check`), Autonomous Capital Agent (`capital_agent.py`) & Hardened Public Web Demo (`sol_sentinel_web.py`):**
+   - Default-deny when spend caps (`SOL_MAX_PER_TX`, `SOL_MAX_DAY`, `SOL_MAX_TOTAL`) are unset; append-only JSONL ledger; deterministic dry-run paper-trading capital agent (`/api/agent`); rate-limited public web UI with strict base58 validation & security headers.
 
 ## Quick Start
 
 ```bash
-# Run deterministic unit test suite (36 assertions, zero network calls)
+# Run deterministic unit test suite (43 assertions, zero network calls)
 python3 test_sol_sentinel.py
+
+# Run fail-closed Autonomous Capital Agent dry-run cycle (live Jupiter + BPF + SpendGuard)
+python3 capital_agent.py --capital-sol 1.0 --max-impact-pct 0.5
 
 # Audit any Solana mainnet wallet (read-only)
 python3 sol_sentinel.py audit vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg
@@ -41,13 +44,17 @@ python3 sol_sentinel.py watch-programs --state bpf_watch_state.json
 # Live Jupiter SOL -> USDC quote with 1.0% max price-impact guard
 python3 sol_sentinel.py quote --in SOL --out USDC --amount 1.0 --max-impact-pct 1.0
 
+# Run reproducible Solana Mainnet-Beta latency & security benchmark
+python3 bench_sol_sentinel.py --write-metrics METRICS.md
+
 # Start read-only public web UI & JSON API (rate-limited, zero secrets)
 python3 sol_sentinel_web.py
 ```
 
 ## Measured Mainnet Verification (2026-12-06 UTC) `[V]`
 
-- `test_sol_sentinel.py`: **36/36 PASS (0 failed)**.
+- `test_sol_sentinel.py`: **43/43 PASS (0 failed, 0.0% false-positive rate on labeled security fixtures)**.
+- Full reproducible Mainnet-Beta latency & BPF authority snapshot: see [`METRICS.md`](METRICS.md).
 - `sol_sentinel.py quote --in SOL --out USDC --amount 1.0`: `1.0 SOL -> 61.140151 USDC`, `price_impact_pct: 0.0249%`, `guard_pass: true`.
 - `sol_sentinel.py watch-programs`: Live BPF authority snapshot verified across Jupiter Aggregator v6 (`slot 475,802,870`), Raydium V4 (`slot 445,763,204`), Drift v2, and Kamino Lending.
 - `sol_sentinel.py audit vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg`: `0.039869364 SOL`, `8` SPL accounts (`1` known USDC `$127.11`, `6` unknown inbound mints, `1` rent-reclaimable empty account locking `0.00203928 SOL`, `risk_score: CLEAN`).
